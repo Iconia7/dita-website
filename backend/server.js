@@ -2,6 +2,7 @@ const nodemailer = require('nodemailer');
 const { Pool } = require('pg');
 require('dotenv').config();
 const { createApp, prepareDatabase } = require('./app');
+const { codeEmail } = require('./email');
 
 const { env } = process;
 
@@ -38,17 +39,12 @@ const findStudent = async (admissionNumber) => {
   return response.json();
 };
 
+const electionName = env.ELECTION_NAME || 'DITA General Elections';
+
 const sendCode = (email, code) => transporter.sendMail({
   from: `"DITA Elections" <${env.EMAIL_USER}>`,
   to: email,
-  subject: `${code} is your DITA election code`,
-  text: `Your DITA election code is ${code}.\n\nIt expires in 10 minutes. If you didn't ask for it, ignore this email.`,
-  html: `<div style="font-family:Arial,sans-serif;max-width:480px;padding:28px;background:#EDF0F5;border-radius:20px;color:#0E1726">
-    <h2 style="margin:0 0 12px;color:#003366">DITA elections</h2>
-    <p style="margin:0">Your code is:</p>
-    <p style="margin:16px 0;font-size:34px;font-weight:bold;letter-spacing:6px;color:#003366">${code}</p>
-    <p style="margin:0;color:#4F5D73;font-size:14px">It expires in 10 minutes. If you didn't ask for it, ignore this email.</p>
-  </div>`,
+  ...codeEmail(code, electionName),
 });
 
 const app = createApp({
@@ -56,7 +52,7 @@ const app = createApp({
   findStudent,
   sendCode,
   config: {
-    name: env.ELECTION_NAME || 'DITA General Elections',
+    name: electionName,
     opensAt: env.ELECTION_OPENS_AT,
     closesAt: env.ELECTION_CLOSES_AT,
     membersOnly: env.MEMBERS_ONLY === 'true',

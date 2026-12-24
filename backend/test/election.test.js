@@ -1,6 +1,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { codeEmail } = require('../email');
 const { startServer } = require('./helpers');
+
+test('the code email shows the code and escapes the election name', () => {
+  const email = codeEmail('123456', 'Science & Tech <2027>');
+  for (const part of [email.subject, email.text, email.html]) assert.match(part, /123456/);
+  assert.match(email.html, /Science &#38; Tech &#60;2027&#62;/);
+});
 
 const election = (name, options, body) => test(name, async (t) => {
   const s = await startServer(options);
