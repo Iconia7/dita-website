@@ -95,7 +95,8 @@ function createApp({ pool, findStudent, sendCode, config, now = Date.now }) {
 
   const getPhase = (positions) => {
     if (positions.length === 0) return 'none';
-    if (opensAt && now() < opensAt.getTime()) return 'upcoming';
+    // Without an opening time, uploading the candidates must not start the vote
+    if (!opensAt || now() < opensAt.getTime()) return 'upcoming';
     if (closesAt && now() >= closesAt.getTime()) return 'closed';
     return 'open';
   };

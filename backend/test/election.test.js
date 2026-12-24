@@ -101,6 +101,12 @@ election('voting follows the opening and closing times',
     assert.equal((await s.call('GET', '/results', { token })).status, 200, 'results open to every verified voter');
   });
 
+election('voting stays shut until an opening time is set', { config: { opensAt: '' } }, async (s) => {
+  await s.upload();
+  assert.equal((await s.call('GET', '/election')).data.phase, 'upcoming');
+  assert.equal((await s.signIn('one@daystar.ac.ke', '23-0001')).status, 403);
+});
+
 election('uploading candidates needs the key, checks the file and protects votes', {}, async (s) => {
   const body = { candidates: [{ name: 'Mallory', position: 'Chairperson' }] };
   assert.equal((await s.call('POST', '/admin/candidates/bulk', { body })).status, 403);

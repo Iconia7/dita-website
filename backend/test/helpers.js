@@ -32,7 +32,7 @@ async function startServer({ config = {}, before } = {}) {
     },
     sendCode: async (email, code) => { state.codes[email] = code; },
     now: () => state.time,
-    config: { name: 'Test election', jwtSecret: 'x'.repeat(32), adminKey: 'admin-key', origins: ['https://dita.co.ke'], ...config },
+    config: { name: 'Test election', opensAt: '2020-01-01T00:00:00+03:00', jwtSecret: 'x'.repeat(32), adminKey: 'admin-key', origins: ['https://dita.co.ke'], ...config },
   });
   const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
   const call = async (method, path, { body, token, headers } = {}) => {

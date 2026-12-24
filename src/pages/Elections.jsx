@@ -437,7 +437,7 @@ export default function Elections() {
         {loading && <Skeleton className="h-40" />}
         {!loading && !election && error && <Notice icon={Vote} title="Voting isn't available right now" action={retry}>The election service isn&apos;t answering. If voting is meant to be open, check again in a few minutes.</Notice>}
         {election?.phase === 'none' && <Notice icon={Vote} title="No election is running" action={<ButtonLink to="/leadership">Meet the team</ButtonLink>}>When the next one is called, the candidates and the ballot appear here.</Notice>}
-        {election?.phase === 'upcoming' && <Notice icon={Clock} title={`Voting opens ${dateTime(election.opensAt)}`} action={retry}>Positions on the ballot: {election.positions.join(', ')}.</Notice>}
+        {election?.phase === 'upcoming' && <Notice icon={Clock} title={election.opensAt ? `Voting opens ${dateTime(election.opensAt)}` : 'Voting opens soon'} action={retry}>{!election.opensAt && 'The date will be announced. '}Positions on the ballot: {election.positions.join(', ')}.</Notice>}
         <Promises className="lg:hidden" item="bg-white" />
       </div>
     </>
