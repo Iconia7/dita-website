@@ -7,6 +7,7 @@ import Contact from './pages/Contact';
 import ElectionAdmin from './pages/ElectionAdmin';
 import Elections from './pages/Elections';
 import Events from './pages/Events';
+import HackFest26 from './pages/HackFest26';
 import Home from './pages/Home';
 import Leadership from './pages/Leadership';
 import { Privacy, Terms } from './pages/Legal';
@@ -35,6 +36,7 @@ export default function App() {
           <Route path="about" element={<About />} />
           <Route path="services" element={<Services />} />
           <Route path="events" element={<Events />} />
+          <Route path="events/hack-fest-26" element={<HackFest26 />} />
           <Route path="leadership" element={<Leadership />} />
           <Route path="elections" element={<Elections />} />
           <Route path="elections/admin" element={<ElectionAdmin />} />
