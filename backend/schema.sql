@@ -1,4 +1,7 @@
--- 1. Create Tables
+-- Run by the server every time it starts, so every statement must be safe to repeat.
+-- An older version kept each voter's email next to their choice in a table called "votes".
+-- It is no longer used, and is left as it is.
+
 CREATE TABLE IF NOT EXISTS candidates (
     id SERIAL PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
@@ -7,23 +10,19 @@ CREATE TABLE IF NOT EXISTS candidates (
     manifesto TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+ALTER TABLE candidates ADD COLUMN IF NOT EXISTS course VARCHAR(255);
 
-CREATE TABLE IF NOT EXISTS votes (
-    id SERIAL PRIMARY KEY,
-    voter_email VARCHAR(255) NOT NULL,
-    candidate_id INTEGER REFERENCES candidates(id),
-    position VARCHAR(255) NOT NULL,
-    casted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(voter_email, position)
+-- Who has signed in to vote
+CREATE TABLE IF NOT EXISTS voters (
+    email VARCHAR(255) PRIMARY KEY,
+    admission_number VARCHAR(50) NOT NULL UNIQUE,
+    finished BOOLEAN NOT NULL DEFAULT FALSE
 );
 
--- 2. Indexes for Production Performance
-CREATE INDEX IF NOT EXISTS idx_votes_candidate ON votes(candidate_id);
-CREATE INDEX IF NOT EXISTS idx_votes_position ON votes(position);
+-- The choices, with no voter and no time, and ids in no order
+CREATE TABLE IF NOT EXISTS ballots (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    candidate_id INTEGER NOT NULL REFERENCES candidates(id)
+);
+CREATE INDEX IF NOT EXISTS idx_ballots_candidate ON ballots(candidate_id);
 CREATE INDEX IF NOT EXISTS idx_candidates_position ON candidates(position);
-
--- 3. Insert Sample Candidates (You can change these)
-INSERT INTO candidates (name, position, image_url, manifesto) VALUES 
-('Alex Johnson', 'Chairperson', 'https://i.pravatar.cc/150?u=alex', 'Promoting tech innovation and inclusivity.'),
-('Sarah Williams', 'Chairperson', 'https://i.pravatar.cc/150?u=sarah', 'Bridging the gap between students and industry.'),
-('Kelvin Mwaniki', 'Organizing Secretary', 'https://i.pravatar.cc/150?u=kelvin', 'Modernizing association events and workshops.');

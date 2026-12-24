@@ -1,208 +1,170 @@
-import Navbar from '../components/common/Navbar';
-import FeatureSplit from '../components/sections/FeatureSplit';
-import GreenCTA from '../components/sections/GreenCTA';
-import EventCard from '../components/cards/EventCard';
-import Footer from '../components/common/Footer';
-import { features } from '../data/features';
-import { events } from '../data/events';
-import { useState } from 'react';
-import RegistrationModal from '../components/modals/RegistrationModal';
-import { motion } from 'framer-motion';
-import { fadeIn } from '../utils/animations';
-import Reveal from '../components/common/Reveal';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, ClipboardList, CreditCard, Folder, Gamepad2, ListChecks, MapPin, ScanLine, Smartphone, UsersRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import SEO from '../components/common/SEO';
+import wordmark from '../assets/wordmark.png';
+import { EventGrid } from '../components/events';
+import { ButtonLink, Heading, Hero, HeroText, Ring } from '../components/ui';
+import useEvents from '../hooks/useEvents';
+import useLive from '../hooks/useLive';
+import usePage from '../hooks/usePage';
+import { getAnnouncements, getSite } from '../lib/api';
+import { longDate, shortDate } from '../lib/dates';
+import { liveStats, PLAY_STORE } from '../lib/site';
+import { labelOf, TINTS, tintOf } from '../lib/tints';
 
-const Home = () => {
-  const [selectedEvent, setSelectedEvent] = useState(null);
+const FEATURES = [
+  {
+    eyebrow: 'For students', title: 'Accelerate your tech career while on campus.',
+    text: 'Join a community of passionate developers and designers. We bridge the gap between classroom theory and industry reality.',
+    points: ['Coding bootcamps in Flutter, React and Python.', 'Senior student mentors for project guidance.', 'Hackathons with real-world prizes.'],
+    image: '/images/coding.jpg', alt: 'A developer working at a desk with three screens of code', to: '/services',
+  },
+  {
+    eyebrow: 'For partners and sponsors', title: 'Connect with the next generation of tech talent.',
+    text: 'We partner with tech companies to give students internships, talks and real exposure.',
+    points: ['Host workshops and tech talks at Daystar.', 'Recruit talent straight from our project showcases.', 'Sponsor hackathons and build your brand on campus.'],
+    image: '/images/handshake.jpg', alt: 'Two people in suits shaking hands', to: '/contact?topic=partnership',
+  },
+];
 
-  const handleRegisterClick = (eventTitle) => {
-    setSelectedEvent(eventTitle);
-  };
+const APP_TILES = [
+  ['Exams', ClipboardList, 'blue'], ['Classes', CalendarDays, 'green'], ['Planner', ListChecks, 'purple'], ['Pay fees', CreditCard, 'yellow'],
+  ['Check in', ScanLine, 'red'], ['Resources', Folder, 'blue'], ['Groups', UsersRound, 'green'], ['Arcade', Gamepad2, 'purple'],
+];
 
-  const handleCloseModal = () => {
-    setSelectedEvent(null);
-  };
+/** The ticket for the next event. */
+const NextEvent = ({ event, onRegister }) => (
+  <div className="relative rounded-3xl bg-white p-5 text-ink shadow-2xl">
+    <div className="flex items-center justify-between gap-3">
+      <p className="eyebrow">Next event</p>
+      <span className={`rounded-lg px-2.5 py-1 text-[13px] font-semibold ${tintOf(event)}`}>{labelOf(event)}</span>
+    </div>
+    <h2 className="mt-3 break-words text-2xl leading-tight">{event.title}</h2>
+    <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-sub">
+      <span className="flex items-center gap-2"><CalendarDays size={17} aria-hidden="true" />{shortDate(event.date)}</span>
+      <span className="flex items-center gap-2"><MapPin size={17} aria-hidden="true" />{event.venue}</span>
+    </p>
+    <div aria-hidden="true" className="relative my-4 border-t-2 border-dashed border-line">
+      <span className="absolute -left-8 -top-[11px] h-5 w-5 rounded-full bg-navy" /><span className="absolute -right-8 -top-[11px] h-5 w-5 rounded-full bg-navy" />
+    </div>
+    <div className="flex items-center justify-between gap-3">
+      <p className="text-sm text-sub">{event.going_count > 0 ? `${event.going_count} ${event.going_count === 1 ? 'student' : 'students'} going` : 'Be the first to join'}</p>
+      <button type="button" onClick={() => onRegister(event)} className="flex min-h-[44px] items-center gap-1.5 text-[15px] font-bold text-navy hover:underline">
+        Save my spot<ArrowRight size={16} aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+);
+
+const Feature = ({ eyebrow, title, text, points, image, alt, to, flip }) => (
+  <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
+    <div className={`card relative overflow-hidden ${flip ? '' : 'lg:order-2'}`}>
+      <img src={image} alt={alt} loading="lazy" className="mx-auto max-h-[460px] w-full object-contain" />
+      <Ring className={`-bottom-16 h-44 w-44 border-[26px] opacity-90 ${flip ? '-left-16' : '-right-12'}`} />
+    </div>
+    <div>
+      <Heading eyebrow={eyebrow} title={title}>{text}</Heading>
+      <ul className="mt-6 space-y-4">
+        {points.map((point) => (
+          <li key={point} className="flex items-start gap-3.5">
+            <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-green-tint text-green-ink"><Check size={14} strokeWidth={3} aria-hidden="true" /></span>{point}
+          </li>
+        ))}
+      </ul>
+      <ButtonLink to={to} className="btn-navy mt-8 w-full sm:w-auto">Learn more</ButtonLink>
+    </div>
+  </div>
+);
+
+/** A drawing of the app's home, with the latest real announcement in it. */
+const Phone = ({ announcement }) => (
+  <div aria-hidden="true" className="relative mx-auto mt-4 hidden h-[430px] w-[310px] overflow-hidden rounded-t-[44px] border-[10px] border-b-0 border-[#0B1220] bg-page text-ink lg:block">
+    <div className="bg-navy px-5 pb-16 pt-6 text-white">
+      <img src={wordmark} alt="" className="h-4" />
+      <p className="mt-5 text-xs text-white/70">{longDate(new Date())}</p>
+      <p className="mt-1 font-display text-[22px] font-extrabold leading-tight">Everything for campus, <span className="text-gold">in one app.</span></p>
+    </div>
+    {announcement && (
+      <div className="relative -mt-11 mx-4 rounded-2xl bg-white p-4 shadow-lg">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-gold-dark">Announcement · {shortDate(announcement.date_posted)}</p>
+        <p className="mt-1 truncate font-display text-base font-bold">{announcement.title}</p>
+        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-sub">{announcement.message}</p>
+      </div>
+    )}
+    <div className="grid grid-cols-4 gap-x-2 gap-y-3 p-4">
+      {APP_TILES.map(([name, Icon, tint]) => (
+        <span key={name} className="grid justify-items-center gap-1.5 text-[10px] font-semibold">
+          <span className={`grid h-11 w-11 place-items-center rounded-2xl ${TINTS[tint]}`}><Icon size={18} /></span>{name}
+        </span>
+      ))}
+    </div>
+  </div>
+);
+
+export default function Home() {
+  usePage('', 'The community for developers, designers and tech leaders at Daystar University. Workshops, hackathons, mentorship and the official DITA app.');
+  const { upcoming, error, refresh, register, modal } = useEvents();
+  const { data: site } = useLive(getSite);
+  const { data: announcements } = useLive(getAnnouncements);
+  const stats = liveStats(site?.stats).slice(0, 2);
 
   return (
-    <div className="bg-slate-50 min-h-screen flex flex-col font-sans overflow-x-hidden">
-      <SEO 
-        title="Home - Daystar Information Technology Associaation" 
-        description="Join DITA, Daystar University's premier tech community. We host hackathons, coding bootcamps, and peer mentorship programs."
-      />
-      <Navbar />
-      
-      {/* ================= HERO SECTION ================= */}
-      <section className="relative bg-brand-dark min-h-[90vh] flex items-center pt-32 pb-48 overflow-hidden">
-         
-         {/* 1. Dynamic Background Image with Zoom Effect */}
-         <div className="absolute inset-0 z-0">
-            <motion.img 
-              initial={{ scale: 1.1 }}
-              animate={{ scale: 1 }}
-              transition={{ duration: 10, repeat: Infinity, repeatType: "reverse" }}
-              src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?q=80&w=2070&auto=format&fit=crop" 
-              alt="DITA Background" 
-              className="w-full h-full object-cover opacity-40"
-            />
-         </div>
+    <>
+      <Hero
+        eyebrow="Daystar Information Technology Association" title="Innovate. Transform." accent="Lead."
+        aside={(upcoming?.length > 0 || stats.length > 0) && (
+          <div className="space-y-4">
+            {upcoming?.length > 0 && <div className="hidden lg:block"><NextEvent event={upcoming[0]} onRegister={register} /></div>}
+            {stats.length > 0 && (
+              <dl className="grid auto-cols-fr grid-flow-col gap-3">
+                {stats.map(({ value, label }, i) => (
+                  <div key={label} className="flex flex-col-reverse justify-end rounded-3xl bg-[#1B4875] p-4 sm:p-5">
+                    <dt className="text-sm text-white/80">{label}</dt>
+                    <dd className={`font-display text-3xl font-extrabold ${i === 0 ? 'text-gold' : ''}`}>{value.toLocaleString('en')}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
+        )}
+      >
+        <HeroText>The community for developers, designers and tech leaders at Daystar University. Learn by building, meet the industry and ship real projects.</HeroText>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <ButtonLink href={PLAY_STORE} className="btn-gold">Become a member</ButtonLink>
+          <Link to="/events" className="btn-glass">View events</Link>
+        </div>
+      </Hero>
 
-         {/* 2. Modern Gradient Overlay */}
-         <div className="absolute inset-0 z-0 bg-gradient-to-tr from-brand-dark via-brand-dark/90 to-brand-accent/20"></div>
-
-         {/* 3. Decorative Glowing Orbs (The "Modern" Touch) */}
-         <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-brand-accent/20 rounded-full blur-[100px] animate-pulse"></div>
-         <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-blue-600/20 rounded-full blur-[120px] animate-pulse delay-1000"></div>
-
-         {/* 4. Main Content */}
-         <div className="container-custom relative z-10">
-           <div className="max-w-4xl mx-auto text-center space-y-8">
-               
-               {/* Pill Label */}
-               <motion.div 
-                 variants={fadeIn("down", 0.2)} 
-                 initial="hidden" 
-                 animate="show"
-                 className="flex justify-center"
-               >
-                 <span className="px-5 py-2 rounded-full border border-white/10 bg-white/5 backdrop-blur-md text-brand-accent font-semibold tracking-widest text-xs uppercase shadow-xl">
-                   Daystar Information Technology Association
-                 </span>
-               </motion.div>
-
-               {/* Big Headline with Gradient Text */}
-               <motion.h1 
-                 variants={fadeIn("up", 0.4)}
-                 initial="hidden"
-                 animate="show"
-                 className="text-6xl md:text-8xl font-bold text-white leading-tight tracking-tight"
-               >
-                 Innovate.<br/>
-                 <span className="text-transparent bg-clip-text bg-brand-accent to-blue-400">
-                   Transform.
-                 </span> Lead.
-               </motion.h1>
-
-               {/* Subtitle */}
-               <motion.p 
-                 variants={fadeIn("up", 0.6)}
-                 initial="hidden"
-                 animate="show"
-                 className="text-slate-200 text-lg md:text-2xl font-light max-w-2xl mx-auto leading-relaxed"
-               >
-                 Join the premier community for tech enthusiasts, developers, and visionaries at Daystar University.
-               </motion.p>
-               
-               {/* Buttons */}
-               <motion.div 
-  variants={fadeIn("up", 0.8)}
-  initial="hidden"
-  animate="show"
-  className="flex flex-col sm:flex-row justify-center gap-4 pt-6"
->
-  {/* Link to Contact Page */}
-  <Link 
-    to="/contact" 
-    className="px-8 py-4 bg-brand-accent text-white rounded-full font-bold text-lg hover:bg-teal-500 hover:scale-105 transition-all shadow-lg shadow-teal-500/25 text-center"
-  >
-    Become a Member
-  </Link>
-
-  {/* Link to Events Page */}
-  <Link 
-    to="/events" 
-    className="px-8 py-4 bg-white/5 border border-white/10 text-white rounded-full font-medium text-lg hover:bg-white/10 backdrop-blur-sm transition-all text-center"
-  >
-    View Events
-  </Link>
-</motion.div>
-           </div>
-         </div>
-
-         {/* 5. Modern Diagonal Cut (Clip Path) */}
-         <div className="absolute bottom-0 left-0 w-full overflow-hidden leading-none z-20">
-            <svg data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none" className="relative block w-[calc(100%+1.3px)] h-[100px]">
-                <path d="M1200 120L0 16.48V0h1200v120z" className="fill-slate-50"></path>
-            </svg>
-         </div>
+      <section className="wrap-body space-y-16 py-12 sm:py-20 lg:space-y-24">
+        {FEATURES.map((feature, i) => <Feature key={feature.title} {...feature} flip={i % 2 === 1} />)}
       </section>
 
-      {/* ================= FEATURES SECTION ================= */}
-      <div className="py-24 bg-slate-50 relative">
-        {/* Subtle Grid Background Pattern */}
-        <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'radial-gradient(#444 1px, transparent 1px)', backgroundSize: '30px 30px' }}></div>
-        
-        <div className="relative z-10 space-y-24">
-          {features.map((feature, index) => (
-            <Reveal key={feature.id} width="100%" delay={index * 0.1}>
-                <FeatureSplit {...feature} />
-            </Reveal>
-          ))}
-        </div>
-      </div>
-
-      {/* ================= EVENTS SECTION ================= */}
-      <section className="pt-20 pb-40 bg-white relative">
-        <div className="container-custom relative z-10">
-          <Reveal>
-            <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
-              <div className="max-w-2xl">
-                <span className="text-brand-accent font-bold tracking-wider uppercase text-sm">Action & Adventure</span>
-                <h2 className="text-4xl md:text-5xl font-bold text-slate-900 mt-2">Upcoming Activities</h2>
-              </div>
-              <a href="/events" className="text-slate-500 hover:text-brand-accent flex items-center gap-2 font-medium transition-colors">
-                View full calendar <ArrowRight size={20} />
-              </a>
-            </div>
-          </Reveal>
-
-          {/* Staggered Grid */}
-          <motion.div 
-             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
-             initial="hidden"
-             whileInView="show"
-             viewport={{ once: true }}
-             variants={{
-               hidden: {},
-               show: { transition: { staggerChildren: 0.15 } }
-             }}
-          >
-            {events.map((event) => (
-              <motion.div key={event.id} variants={{ hidden: { opacity: 0, y: 50 }, show: { opacity: 1, y: 0 } }}>
-                 <EventCard 
-                   {...event} 
-                   onRegister={handleRegisterClick} 
-                 />
-              </motion.div>
-            ))}
-          </motion.div>
+      <section className="bg-white py-12 sm:py-20">
+        <div className="wrap-body">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-5">
+            <Heading eyebrow="What's on" title="Upcoming activities" />
+            <ButtonLink to="/events" className="btn border-2 border-navy text-navy hover:bg-page">Full calendar</ButtonLink>
+          </div>
+          <div className="[&_.card]:bg-page sm:[&_article]:bg-white sm:[&_article]:ring-1 sm:[&_article]:ring-line">
+            <EventGrid events={upcoming?.slice(0, 3)} error={error} onRetry={refresh} onRegister={register} />
+          </div>
         </div>
       </section>
 
-      {/* ================= MODAL ================= */}
-      <RegistrationModal 
-        isOpen={!!selectedEvent}
-        onClose={handleCloseModal}
-        eventTitle={selectedEvent}
-      />
-
-      {/* ================= FOOTER WRAPPER ================= */}
-      {/* Using a negative margin approach for a tighter integration */}
-      <div className="relative mt-20">
-         <div className="bg-brand-primary pt-32 pb-10 relative">
-            
-            {/* CTA Floating Halfway Up */}
-            <div className="absolute top-0 left-0 w-full -translate-y-1/2 px-4">
-               <GreenCTA />
+      <section className="wrap-body py-12 sm:py-20">
+        <div className="relative overflow-hidden rounded-[32px] bg-navy text-white">
+          <Ring className="-right-12 -top-16 h-40 w-40 border-[24px] lg:-right-28 lg:top-auto lg:bottom-0 lg:h-80 lg:w-80 lg:border-[48px]" />
+          <div className="relative grid items-center gap-6 px-6 py-9 sm:px-12 lg:grid-cols-2 lg:py-0">
+            <div className="lg:py-16">
+              <p className="eyebrow !text-gold">Official mobile app</p>
+              <h2 className="mt-3 max-w-[90%] text-3xl leading-[1.05] sm:text-[44px]">Your campus, in your pocket.</h2>
+              <p className="mt-5 max-w-md leading-relaxed text-white/80 sm:text-[17px]">Register as a member, carry your digital membership card, sync your timetable and get notified about every hackathon.</p>
+              <ButtonLink href={PLAY_STORE} icon={Smartphone} className="btn-gold mt-7 w-full sm:w-auto">Get it on Google Play</ButtonLink>
             </div>
-
-            <Footer />
-         </div>
-      </div>
-
-    </div>
+            <Phone announcement={announcements?.[0]} />
+          </div>
+        </div>
+      </section>
+      {modal}
+    </>
   );
-};
-
-export default Home;
+}

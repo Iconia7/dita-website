@@ -1,7 +1,12 @@
 {
   "name": "dita-election-backend",
-  "version": "1.0.0",
+  "version": "2.0.0",
+  "private": true,
   "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/election.test.js"
+  },
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
@@ -9,5 +14,8 @@
     "jsonwebtoken": "^9.0.2",
     "nodemailer": "^6.10.0",
     "pg": "^8.13.3"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0"
   }
 }

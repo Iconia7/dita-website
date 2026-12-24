@@ -1,16 +1,38 @@
-# React + Vite
+# DITA website
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The public site of the Daystar Information Technology Association, https://dita.co.ke
 
-Currently, two official plugins are available:
+- `src/`: the site (React, Vite, Tailwind)
+- `backend/`: the election server at https://elections-api.dita.co.ke (Express, Postgres)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Where the content comes from
 
-## React Compiler
+| On the site | Edited in |
+| --- | --- |
+| Events, dates, "Photos and slides" links | DITA server admin, Events |
+| Leadership page | DITA server admin, Leaders |
+| Phone, office, constitution and past projects links | DITA server admin, Website settings |
+| Member and event counts | Counted live by the DITA server |
+| Contact messages, event sign-ups | Saved in the DITA server admin |
+| Candidates | `/elections/admin` on the site, with the admin key |
+| Election name, opening and closing times | `backend/.env` |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Anything without real data is left out of the page.
 
-## Expanding the ESLint configuration
+## Commands
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+    npm install
+    npm run dev
+    npm run lint
+    npm run build     # writes dist/
+
+To use local servers, set `VITE_SITE_API_URL` (DITA server, ending in `/api`) and `VITE_API_URL` (election server, ending in `/api`).
+
+## Election server
+
+    cd backend
+    cp .env.example .env      # then fill it in
+    ./setup_vps.sh            # or: docker-compose up -d --build
+    npm test                  # needs no database
+
+The host's web server must send unknown addresses to `index.html`, so links such as `/events` open directly.
